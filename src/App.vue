@@ -81,7 +81,7 @@ const tickets = ref([]); const purchases = ref([]); const pendingReviews = ref([
 const recommendations = ref([]); const recommendationCaption = ref(''); const profileMenuOpen = ref(false); const assistantOpen = ref(false)
 const accessEventId = ref(''); const organizerView = ref('eventos'); const selectedTicket = ref(null); const selectedPurchaseId = ref(null)
 const profileLoading = ref(true); const profileLoadError = ref(''); const needsProfile = ref(false)
-const selectedCategory = ref(null); const modEventDetail = ref(null); const recentReviews = ref([])
+const selectedCategory = ref(null); const modEventDetail = ref(null); const recentReviews = ref([]); const pastEvents = ref([]); const pastEventsTotal = ref(0); let pastEventsPage = 1
 const notifications = ref([]); const sales = ref(null); const ownEvents = ref([])
 const modPanel = ref(null); const modEvents = ref([]); const reports = ref([]); const users = ref([]); const audit = ref([]); const rules = ref([])
 const query = reactive({ texto: '', categoriaId: '', ubicacion: '', fechaDesde: '', fechaHasta: '', soloDisponibles: true, pagina: 1, tamanoPagina: 12 })
@@ -211,6 +211,11 @@ async function loadNotifications() {
   if (result) notifications.value = items(result, 'notificaciones')
 }
 // Portada: lo que opinan los asistentes de eventos ya realizados (público)
+// US-13: eventos que ya terminaron, para poder leer (y dejar) sus reseñas
+async function loadPastEvents(more = false) {
+  pastEventsPage = more ? pastEventsPage + 1 : 1
+  try { const r = await api.eventosRealizados(pastEventsPage, 6); pastEvents.value = more ? [...pastEvents.value, ...(r?.eventos || [])] : (r?.eventos || []); pastEventsTotal.value = r?.total || 0 } catch { if (!more) pastEvents.value = [] }
+}
 async function loadRecentReviews() { try { recentReviews.value = await api.resenasRecientes(6) || [] } catch { recentReviews.value = [] } }
 async function loadModeration() {
   if (!isAdmin.value) return
@@ -436,7 +441,7 @@ function resetSession() {
 onMounted(async () => {
   window.addEventListener('popstate', restoreRoute)
   window.addEventListener('beforeunload', beforeLeaving)
-  await Promise.all([loadCategories(), loadEvents(), loadRecentReviews()])
+  await Promise.all([loadCategories(), loadEvents(), loadRecentReviews(), loadPastEvents()])
   if (!auth) { profileLoading.value = false; await restoreRoute(); return }
   let first = true
   authUnsubscribe = onAuthStateChanged(auth, async user => {
@@ -524,7 +529,7 @@ onUnmounted(dejarDeEscucharCupos)
         <div v-if="errorMessage" class="feedback-banner error-banner" role="alert"><div><b>No se pudo completar la acción</b><p>{{ errorMessage }}</p></div><button class="text-button" @click="errorMessage=''">Cerrar aviso</button></div>
         <p v-if="sectionLoading && !['explorar','ayuda'].includes(active)" class="info-callout" role="status">Actualizando esta sección…</p><p v-if="detailLoading" class="info-callout" role="status">Abriendo evento…</p>
         <HelpPage v-if="active === 'ayuda'" @navigate="selectSection" />
-        <DiscoveryPage v-if="active === 'explorar'" :events="events" :categories="categories" :popular-categories="popularCategories" :recommendations="recommendations" :recent-reviews="recentReviews" :recommendation-caption="recommendationCaption" :event-total="eventTotal" :total-pages="totalPages" :query="query" :catalog-loading="catalogLoading" :catalog-error="catalogError" :busy="busy" @load-events="loadEvents" @filter-category="filterByCategory" @open-event="openEvent" @change-page="changePage" />
+        <DiscoveryPage v-if="active === 'explorar'" :events="events" :categories="categories" :popular-categories="popularCategories" :recommendations="recommendations" :recent-reviews="recentReviews" :past-events="pastEvents" :past-events-total="pastEventsTotal" @more-past-events="loadPastEvents(true)" :recommendation-caption="recommendationCaption" :event-total="eventTotal" :total-pages="totalPages" :query="query" :catalog-loading="catalogLoading" :catalog-error="catalogError" :busy="busy" @load-events="loadEvents" @filter-category="filterByCategory" @open-event="openEvent" @change-page="changePage" />
 
         <EventDetailPage v-else-if="active === 'detalle' && eventDetail" :event-detail="eventDetail" :review-summary="reviewSummary" :profile="profile" v-model:show-report="showReport" v-model:report-reason="reportReason" v-model:detail-quantity="detailQuantity" :purchase-limit="purchaseLimit" @navigate="selectSection" @report-event="reportEvent" @checkout="openCheckout" />
 

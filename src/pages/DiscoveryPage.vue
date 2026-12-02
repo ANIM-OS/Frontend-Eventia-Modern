@@ -10,6 +10,8 @@ const props = defineProps({
   popularCategories: { type: Array, default: () => [] },
   recommendations: { type: Array, default: () => [] },
   recentReviews: { type: Array, default: () => [] },
+  pastEvents: { type: Array, default: () => [] },
+  pastEventsTotal: { type: Number, default: 0 },
   recommendationCaption: { type: String, default: '' },
   eventTotal: { type: Number, default: 0 },
   totalPages: { type: Number, default: 1 },
@@ -18,7 +20,7 @@ const props = defineProps({
   catalogError: { type: String, default: '' },
   busy: Boolean,
 })
-const emit = defineEmits(['load-events', 'filter-category', 'open-event', 'change-page'])
+const emit = defineEmits(['load-events', 'filter-category', 'open-event', 'change-page', 'more-past-events'])
 const loadEvents = reset => emit('load-events', reset)
 const openEvent = event => emit('open-event', event)
 const changePage = delta => emit('change-page', delta)
@@ -148,6 +150,22 @@ function highlightParts(nombre) {
                 <div v-else-if="catalogLoading" class="event-grid" aria-label="Cargando eventos" role="status"><div v-for="number in 3" :key="number" class="event-skeleton"><div></div><span></span><span></span></div></div>
                 <div v-else class="empty-state"><AppIcon name="search" /><h3>No encontramos eventos con esos filtros</h3><p>Prueba con otra palabra, ciudad o fecha.</p><button class="secondary-button" @click="clearSearch">Limpiar filtros</button></div>
                 <div class="pagination"><span>Página {{ query.pagina }} de {{ totalPages }}</span><div><button :disabled="query.pagina <= 1 || busy" @click="changePage(-1)">Anterior</button><button v-for="page in Array.from({ length: Math.min(totalPages, 5) }, (_, i) => Math.min(Math.max(1, query.pagina - 2), Math.max(1, totalPages - 4)) + i)" :key="page" :class="{ current: page === query.pagina }" :disabled="busy" @click="changePage(page-query.pagina)">{{ page }}</button><button :disabled="query.pagina >= totalPages || busy" @click="changePage(1)">Siguiente</button></div></div>
+              </section>
+              <section v-if="pastEvents.length && !isSearching" class="past-events" style="order: 4" aria-labelledby="past-events-title">
+                <div class="feed-heading"><h2 id="past-events-title">Eventos realizados</h2><p>Ya ocurrieron: revisa cómo les fue y lee las reseñas de quienes asistieron.</p></div>
+                <div class="past-grid">
+                  <button v-for="event in pastEvents" :key="event.eventoId" type="button" class="past-card" @click="openEvent(event.eventoId)">
+                    <span class="past-image" :style="event.imagenUrl ? { backgroundImage: `url('${event.imagenUrl}')` } : null"><em>Realizado</em></span>
+                    <span class="past-body">
+                      <small>{{ new Date(event.fechaInicio).toLocaleDateString('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'short', year: 'numeric' }) }} · {{ event.distrito || event.provincia || event.sede }}</small>
+                      <strong>{{ event.nombre }}</strong>
+                      <span v-if="event.totalResenas" class="past-rating"><b>★ {{ Number(event.promedioResenas).toFixed(1) }}</b> · {{ event.totalResenas }} {{ event.totalResenas === 1 ? 'reseña' : 'reseñas' }}</span>
+                      <span v-else class="past-rating muted">Aún sin reseñas</span>
+                      <span class="past-link">Ver reseñas ↗</span>
+                    </span>
+                  </button>
+                </div>
+                <button v-if="pastEvents.length < pastEventsTotal" type="button" class="secondary-button past-more" @click="emit('more-past-events')">Ver más eventos realizados</button>
               </section>
               <section v-if="recentReviews.length && !isSearching" class="home-reviews" style="order: 3" aria-labelledby="home-reviews-title">
                 <div class="feed-heading"><h2 id="home-reviews-title"><AppIcon name="sparkles" />Lo que dicen los asistentes</h2><p>Reseñas de eventos ya realizados, escritas por personas que asistieron.</p></div>
