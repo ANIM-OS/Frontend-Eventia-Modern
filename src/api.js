@@ -55,7 +55,7 @@ const query = (values) => {
 export const api = {
   chat: (message, history = []) => post('/Chat/chat', { message, history }),
   categorias: () => get('/Categoria'), categoria: (id) => get(`/Categoria/${id}`), populares: (cantidad = 4) => get(`/Categoria/populares?cantidad=${cantidad}`),
-  eventos: (filters = {}) => get(`/Evento?${query(filters)}`), evento: (id) => get(`/Evento/${id}`),
+  eventos: (filters = {}) => get(`/Evento?${query(filters)}`), evento: (id) => get(`/Evento/${id}`), eventosRealizados: (pagina = 1, tamanoPagina = 6) => get(`/Evento/realizados?pagina=${pagina}&tamanoPagina=${tamanoPagina}`),
   recomendados: (cantidad = 6) => get(`/Evento/recomendados?cantidad=${cantidad}`),
   misEventos: () => get('/Evento/mis-eventos'), crearEvento: (data) => post('/Evento', data),
   actualizarEvento: (id, data) => put(`/Evento/${id}`, data), publicarEvento: (id) => put(`/Evento/${id}/publicar`), cancelarEvento: (id) => put(`/Evento/${id}/cancelar`),

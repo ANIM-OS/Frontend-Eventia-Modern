@@ -22,5 +22,12 @@
     "@quasar/vite-plugin": "^1.12.0",
     "@vitejs/plugin-vue": "^5.2.1",
     "vite": "^6.0.7"
+  },
+  "pnpm": {
+    "overrides": {
+      "websocket-driver": "^0.8.1",
+      "@grpc/grpc-js": "^1.13.6",
+      "ws@^7": "^7.5.14"
+    }
   }
 }
