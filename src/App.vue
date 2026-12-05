@@ -282,6 +282,11 @@ async function openEvent(id) {
   const summary = await action(() => api.resenasEvento(id), '')
   if (summary && eventDetail.value?.eventoId === id && requestId === detailRequest) reviewSummary.value = summary
 }
+// El asistente propone evento y cantidad: se abre el evento y su formulario de reserva para que el usuario confirme
+async function reserveFromAssistant(id, quantity) {
+  await openEvent(id)
+  if (eventDetail.value?.eventoId === id) openCheckout(eventDetail.value, quantity)
+}
 function openCheckout(event, quantity = 1) {
   if (!event.disponibleParaCompra || !purchaseLimit(event) || buying.value) return
   if (!profile.value) { pendingCheckout.value = { id: event.eventoId, quantity }; requireAccount(); return }
@@ -568,7 +573,7 @@ onUnmounted(dejarDeEscucharCupos)
     </q-page-container>
 
     <div v-if="assistantOpen" class="assistant-overlay" @click="assistantOpen=false"></div>
-    <aside v-if="profile" class="assistant-dock" :class="{ open: assistantOpen }" :aria-hidden="!assistantOpen"><button class="assistant-close icon-button" aria-label="Cerrar asistente" @click="assistantOpen=false"><AppIcon name="close" /></button><EventAssistant :key="profile.usuarioId" :name="profile.nombre" :user-id="profile.usuarioId" :open="assistantOpen" @open-event="openEvent" /></aside>
+    <aside v-if="profile" class="assistant-dock" :class="{ open: assistantOpen }" :aria-hidden="!assistantOpen"><button class="assistant-close icon-button" aria-label="Cerrar asistente" @click="assistantOpen=false"><AppIcon name="close" /></button><EventAssistant :key="profile.usuarioId" :name="profile.nombre" :user-id="profile.usuarioId" :open="assistantOpen" @open-event="openEvent" @reserve="reserveFromAssistant" @go-tickets="selectSection('entradas')" /></aside>
     <button v-if="profile" class="assistant-mobile-toggle primary-button" :aria-expanded="assistantOpen" @click="assistantOpen=!assistantOpen"><AppIcon name="bot" />{{ assistantOpen ? 'Cerrar asistente' : 'Pregúntale a Eventia' }}</button>
     <div v-if="selectedTicket" class="modal-backdrop" @click.self="selectedTicket=null"><article v-modal="() => selectedTicket=null" class="checkout-modal ticket-modal" role="dialog" aria-modal="true" aria-label="Entrada para asistir al evento"><button type="button" class="modal-close" aria-label="Cerrar entrada" @click="selectedTicket=null">×</button><div class="section-kicker">TU ACCESO AL EVENTO</div><h2>{{ selectedTicket.eventoNombre || selectedTicket.eventoTitulo || 'Entrada #' + selectedTicket.entradaId }}</h2><QrDinamico :entrada-id="selectedTicket.entradaId" :evento-id="selectedTicket.eventoId || 0" :evento="selectedTicket.eventoNombre || selectedTicket.eventoTitulo" @no-disponible="onTicketNoDisponible" /><dl class="ticket-datos"><div><dt>Titular</dt><dd>{{ selectedTicket.titularNombre }}</dd></div><div><dt>Documento</dt><dd>{{ selectedTicket.titularDocumento }}</dd></div><div><dt>ID de entrada</dt><dd>#{{ selectedTicket.entradaId }}</dd></div><div><dt>Tipo de acceso</dt><dd>{{ statusLabel(selectedTicket.tipoAcceso) }}</dd></div><div v-if="selectedTicket.fechaInicio"><dt>Fecha y hora</dt><dd>{{ new Date(selectedTicket.fechaInicio).toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'full', timeStyle: 'short' }) }}</dd></div><div v-if="selectedTicket.sede"><dt>Lugar</dt><dd>{{ selectedTicket.sede }}<template v-if="selectedTicket.direccion"> · {{ selectedTicket.direccion }}</template></dd></div><div v-if="selectedTicket.montoPagado !== undefined"><dt>Monto pagado</dt><dd>{{ Number(selectedTicket.montoPagado) === 0 ? 'Gratis' : 'S/ ' + Number(selectedTicket.montoPagado).toFixed(2) }}</dd></div></dl><p>Muestra este QR al equipo de ingreso cuando llegues al evento.</p></article></div>
     <div v-if="checkoutOpen" class="modal-backdrop" @click.self="closeCheckout"><form v-modal="closeCheckout" class="checkout-modal reservation-form" aria-labelledby="reservation-title" @submit.prevent="buyTickets">
